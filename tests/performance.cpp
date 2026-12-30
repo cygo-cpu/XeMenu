@@ -221,13 +221,15 @@ int main(int argc, char** argv) {
             break;
         DXGI_ADAPTER_DESC1 id{};
         REQUIRE(SUCCEEDED(a->GetDesc1(&id)));
-        if (id.VendorId != 0x8086 || id.DeviceId != 0x46a6)
+        if (id.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
             continue;
         ComPtr<Device> d;
-        REQUIRE(SUCCEEDED(D3D12CreateDevice(a.Get(), D3D_FEATURE_LEVEL_12_1, IID_PPV_ARGS(&d))));
+        if (FAILED(D3D12CreateDevice(a.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&d))) || !d)
+            continue;
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 caps{};
-        REQUIRE(d->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps, sizeof(caps)) == S_OK &&
-                caps.MeshShaderTier == D3D12_MESH_SHADER_TIER_NOT_SUPPORTED);
+        if (FAILED(d->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps, sizeof(caps))) ||
+            caps.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED)
+            continue;
         ComPtr<ID3D12CommandAllocator> alloc;
         ComPtr<List> list;
         REQUIRE(SUCCEEDED(d->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&alloc))));

@@ -45,16 +45,17 @@ int main(int argc, char**) {
             break;
         DXGI_ADAPTER_DESC1 id{};
         CHECK(SUCCEEDED(a->GetDesc1(&id)));
-        if (id.VendorId != 0x8086 || id.DeviceId != 0x46a6)
+        if (id.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
             continue;
         ComPtr<ID3D12Device> d;
-        CHECK(
-            SUCCEEDED(D3D12CreateDevice(a.Get(), D3D_FEATURE_LEVEL_12_1, IID_PPV_ARGS(d.GetAddressOf()))));
-        if (argc > 1)
-            CHECK(modengine_ext_init(&host, &unused) && !unused);
+        if (FAILED(D3D12CreateDevice(a.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(d.GetAddressOf()))) || !d)
+            continue;
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 caps{};
-        CHECK(SUCCEEDED(d->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps, sizeof(caps))) &&
-              caps.MeshShaderTier == D3D12_MESH_SHADER_TIER_NOT_SUPPORTED);
+        if (FAILED(d->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps, sizeof(caps))) ||
+            caps.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED)
+            continue;
+        if (argc > 1 && !tests)
+            CHECK(modengine_ext_init(&host, &unused) && !unused);
         ComPtr<ID3D12CommandSignature> sig[4];
         UINT sizes[] = {16, 20, 12, 12};
         unsigned k = 0;

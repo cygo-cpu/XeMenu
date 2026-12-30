@@ -1,44 +1,53 @@
 #pragma once
 #include <windows.h>
-#include <bcrypt.h>
 #include <cstring>
 #include <cwchar>
 
-// The alternate name is accepted only when the file is the known 1.3.3.0
-// Nightreign game image. A stock launcher or another program must never match.
 namespace xehost {
 enum class Kind { Other, Game, VerifiedCopy, Test };
 
-inline bool verifiedGameImage(const wchar_t* path) {
-    constexpr LONGLONG expectedSize = 118835320;
-    static constexpr BYTE expectedDigest[32] = {
-        0x95, 0x45, 0xe8, 0x73, 0x29, 0x19, 0xbb, 0x6a, 0x63, 0x90, 0x4c, 0xb7, 0x32, 0x23, 0x64, 0x1b,
-        0x3c, 0x4f, 0x9a, 0x67, 0x86, 0x9b, 0xe5, 0x72, 0x26, 0x12, 0xac, 0xca, 0x41, 0x3e, 0x8b, 0x3a};
-    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
-                              OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-    if (file == INVALID_HANDLE_VALUE)
+// Only the optional offline copy needs a file comparison. No release-specific
+// fingerprint or size list. An ordinary launcher is not a copy of the game.
+inline bool identicalFiles(const wchar_t* left, const wchar_t* right) {
+    struct File {
+        HANDLE h;
+        explicit File(const wchar_t* path)
+            : h(CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr)) {}
+        ~File() {
+            if (h != INVALID_HANDLE_VALUE)
+                CloseHandle(h);
+        }
+        File(const File&) = delete;
+        File& operator=(const File&) = delete;
+    };
+    File a(left), b(right);
+    LARGE_INTEGER as{}, bs{};
+    if (a.h == INVALID_HANDLE_VALUE || b.h == INVALID_HANDLE_VALUE ||
+        !GetFileSizeEx(a.h, &as) || !GetFileSizeEx(b.h, &bs) ||
+        as.QuadPart <= 0 || as.QuadPart != bs.QuadPart)
         return false;
-    LARGE_INTEGER size{};
-    BCRYPT_ALG_HANDLE alg = nullptr;
-    BCRYPT_HASH_HANDLE hash = nullptr;
-    bool ok = GetFileSizeEx(file, &size) && size.QuadPart == expectedSize &&
-              BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) >= 0 &&
-              BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0) >= 0;
-    BYTE buf[16384], digest[32]{};
-    LONGLONG total = 0;
-    while (ok && total < expectedSize) {
-        DWORD n = 0;
-        ok = ReadFile(file, buf, sizeof(buf), &n, nullptr) && n && BCryptHashData(hash, buf, n, 0) >= 0;
-        total += n;
+    BYTE x[32768], y[32768];
+    for (LONGLONG remaining = as.QuadPart; remaining > 0;) {
+        DWORD gotA = 0, gotB = 0;
+        const DWORD need = remaining < LONGLONG(sizeof(x)) ? DWORD(remaining) : DWORD(sizeof(x));
+        if (!ReadFile(a.h, x, need, &gotA, nullptr) || gotA != need ||
+            !ReadFile(b.h, y, need, &gotB, nullptr) || gotB != need || std::memcmp(x, y, need))
+            return false;
+        remaining -= need;
     }
-    ok = ok && total == expectedSize && BCryptFinishHash(hash, digest, sizeof(digest), 0) >= 0 &&
-         !std::memcmp(digest, expectedDigest, sizeof(digest));
-    if (hash)
-        BCryptDestroyHash(hash);
-    if (alg)
-        BCryptCloseAlgorithmProvider(alg, 0);
-    CloseHandle(file);
-    return ok;
+    return true;
+}
+
+inline bool currentGameCopy(const wchar_t* path, const wchar_t* name) {
+    wchar_t sibling[1024]{};
+    constexpr wchar_t expected[] = L"nightreign.exe";
+    const size_t prefix = size_t(name - path);
+    if (prefix + _countof(expected) > _countof(sibling))
+        return false;
+    std::wmemcpy(sibling, path, prefix);
+    std::wmemcpy(sibling + prefix, expected, _countof(expected));
+    return identicalFiles(path, sibling);
 }
 
 inline Kind classify(const wchar_t* path) {
@@ -54,7 +63,7 @@ inline Kind classify(const wchar_t* path) {
     if (!_wcsicmp(name, L"xe-check.exe"))
         return Kind::Test;
 #endif
-    if (!_wcsicmp(name, L"start_protected_game.exe") && verifiedGameImage(path))
+    if (!_wcsicmp(name, L"start_protected_game.exe") && currentGameCopy(path, name))
         return Kind::VerifiedCopy;
     return Kind::Other;
 }

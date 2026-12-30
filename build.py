@@ -35,12 +35,12 @@ def build(compiler, output, test=False):
         lib = dest / "libXeMenu.a"
         options = ["-DXEMENU_TESTING", "-Wl,--out-implib," + str(lib)] if test else []
         run(compiler, *flags, macro, *options, "-shared", *SOURCES, "-o", dest / dll,
-            *extras, "-ldxgi", "-ldxguid", "-lbcrypt")
+            *extras, "-ldxgi", "-ldxguid")
         print(dll, hashlib.sha256((dest / dll).read_bytes()).hexdigest(), flush=True)
         if test:
             run(compiler, *flags, "tests/" + folder.lower() + ".cpp", lib,
                 "-o", dest / "xe-check.exe", *([] if folder == "Standalone" else ["-ld3d12"]),
-                "-ldxgi", "-ldxguid", "-lbcrypt")
+                "-ldxgi", "-ldxguid")
     if test:
         both = output / "both"
         both.mkdir()
@@ -48,13 +48,18 @@ def build(compiler, output, test=False):
             shutil.copyfile(output / folder / dll, both / dll)
         run(compiler, *flags, "tests/both.cpp", output / "Standalone/libXeMenu.a",
             output / "me3/libXeMenu.a", "-o", both / "xe-check.exe",
-            "-ldxgi", "-ldxguid", "-lbcrypt")
-        run(compiler, *flags, "tests/host.cpp", "-municode", "-o", output / "host-test.exe",
-            "-lbcrypt")
-        run(compiler, *flags, "tests/roundtrip.cpp", "-o", output / "roundtrip.exe",
-            "-lbcrypt")
+            "-ldxgi", "-ldxguid")
+        run(compiler, *flags, "tests/host.cpp", "-municode", "-o", output / "host-test.exe")
+        run(compiler, *flags, "tests/roundtrip.cpp", "-o", output / "roundtrip.exe")
         run(compiler, *flags, "-DXEMENU_ME3", "tests/performance.cpp", "src/slots.cpp",
-            "-o", output / "perf.exe", "-ld3d12", "-ldxgi", "-ldxguid", "-lbcrypt")
+            "-o", output / "perf.exe", "-ld3d12", "-ldxgi", "-ldxguid")
+        fixture = output / "fixture"
+        fixture.mkdir()
+        lib = fixture / "libfixture.a"
+        run(compiler, *flags, "-shared", "tests/decoder_stub.cpp", "-Wl,--out-implib," + str(lib),
+            "-o", fixture / "oo2core_9_win64.dll")
+        run(compiler, *flags, "-DXEMENU_ME3", "tests/compat.cpp", "src/slots.cpp", lib,
+            "-o", fixture / "compat.exe", "-ld3d12", "-ldxgi", "-ldxguid")
         print("Test-only builds. Tests are not launched automatically.")
     else:
         for suffix in [".me3", "-Test.me3"]:

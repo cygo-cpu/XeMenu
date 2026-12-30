@@ -6,7 +6,7 @@ XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物�
 
 ## 下载
 
-**[下载 XeMenu 0.7 · Windows x64](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7/XeMenu-0.7-x64.zip)**　·　[发行说明与校验值](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7)
+**[下载 XeMenu 0.7.1 · Windows x64](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7.1/XeMenu-0.7.1-x64.zip)**　·　[发行说明与校验值](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7.1)
 
 解压后选择一种加载方式。两个文件夹提供相同的修复功能。
 
@@ -43,16 +43,19 @@ me3 自带离线启动选项，无需手动改名游戏文件。任选一种方�
 
 ## 工作原理
 
+从 0.7.1 起，XeMenu 根据每块显卡报告的 Mesh Shader 能力决定是否启用启动保护。其他型号的显卡也可尝试。光照修复单独判断，游戏或解压库更新后，只要接口与参数表结构仍兼容，就可以继续应用。
+
 - **启动修复**　当设备报告不支持 Mesh Shader，游戏仍请求创建特定的 `DISPATCH_MESH` 间接命令签名时，XeMenu 创建带标记的占位对象，并在 `ExecuteIndirect` 提交时阻止它被误执行。保留原有 Feature Level。
 - **红影修复**　在游戏解压资源后，调整内存中的光照参数。部分局部光源和阴影可能减少。磁盘上的游戏资源保持原样。
 - **性能优化**　缓存最多八个普通命令签名，在对象释放时撤销登记。命中时可省去一次私有标记查询，未命中仍走原检查。另减少了重复日志写入和非目标资源检查的开销。
 
 ## 日志与反馈
 
-打开 `%LOCALAPPDATA%\XeMenu\XeMenu.log`，从最近一次 `XeMenu v0.7` 启动记录开始查看。
+打开 `%LOCALAPPDATA%\XeMenu\XeMenu.log`，从最近一次 `XeMenu v0.7.1` 启动记录开始查看。
 
 | 日志片段 | 含义 |
 | --- | --- |
+| `FEATURES mesh_guard=… lighting_registered=…` | 两项分别表示启动保护和光照回调是否注册。实际命中请看下面两项 |
 | `MESH_GUARDED` 且 `hr=00000000` | 已为目标请求创建占位签名 |
 | `LIGHT APPLIED` 和 `LIGHT READBACK mode=2 matched=5/5` | 已修改光照表并核对全部五行。单独出现 `LIGHT READY` 只表示初始化完成 |
 | `ordinary_signature ... fast=1` | 普通签名已登记到快速缓存 |
@@ -64,9 +67,9 @@ DLL 未签名。遇到安全软件告警请暂停使用，保留防护并核对�
 
 ## 测试环境与后续研究
 
-Windows 11 · Intel Iris Xe `8086:46A6` · 驱动 `32.0.101.7092` · 游戏 `1.3.3.0`。光照修复会核对游戏程序和解压库的版本指纹。游戏更新后，光照修复可能停止启用。
+0.7 原版的游戏测试环境为 Windows 11、Intel Iris Xe `8086:46A6`、驱动 `32.0.101.7092`、游戏 `1.3.3.0`。0.7.1 目前仅做独立测试。插件不按显卡品牌、型号或游戏文件哈希筛选。光照修复取决于实际解压接口与 PC 参数表结构。
 
-一种保留更多原始光影的研究方向是，仅将相关管线的 `R11G11B10_FLOAT` 渲染目标替换为 `R16G16B16A16_FLOAT`。这可能增加显存和带宽压力。红影是否源于该格式仍需验证，0.7 保留原始格式。
+一种保留更多原始光影的研究方向是，仅将相关管线的 `R11G11B10_FLOAT` 渲染目标替换为 `R16G16B16A16_FLOAT`。这可能增加显存和带宽压力。红影是否源于该格式仍需验证，0.7.1 保留原始格式。
 
 如果将来把启动修复用于其他游戏，需要检查这些游戏是否依赖实际的 Mesh Shader 绘制。占位签名无法执行这类绘制，届时可能出现漏绘。
 

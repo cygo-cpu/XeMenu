@@ -1,14 +1,12 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
-#include <bcrypt.h>
 #include <cstdio>
 #include <cwchar>
 #include <cstring>
 #include <atomic>
 #include "lighting.hpp"
 #include "bridge.hpp"
-#include "host.h"
 #include "local_policy.hpp"
 using xe::record;
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -23,45 +21,6 @@ constexpr Policy config = Policy::Four;
 static std::atomic_uint status{0};
 static std::atomic_bool announced{false};
 static std::atomic_uint binders{0}, reports{0};
-bool supportedFile(HMODULE module, const wchar_t* leaf, const char* expected) {
-    wchar_t path[1024]{};
-    DWORD n = GetModuleFileNameW(module, path, 1024);
-    if (!n || n >= 1024)
-        return false;
-    auto sep = wcsrchr(path, L'\\');
-    if (!sep || _wcsicmp(sep + 1, leaf))
-        return false;
-    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-                           FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-    if (f == INVALID_HANDLE_VALUE)
-        return false;
-    BCRYPT_ALG_HANDLE alg = nullptr;
-    BCRYPT_HASH_HANDLE h = nullptr;
-    BYTE buf[32768], digest[32]{};
-    DWORD got = 0;
-    bool ok = BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) >= 0 &&
-              BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) >= 0;
-    while (ok) {
-        if (!ReadFile(f, buf, sizeof(buf), &got, nullptr)) {
-            ok = false;
-            break;
-        }
-        if (!got)
-            break;
-        ok = BCryptHashData(h, buf, got, 0) >= 0;
-    }
-    if (ok)
-        ok = BCryptFinishHash(h, digest, sizeof(digest), 0) >= 0;
-    if (h)
-        BCryptDestroyHash(h);
-    if (alg)
-        BCryptCloseAlgorithmProvider(alg, 0);
-    CloseHandle(f);
-    const char* hex = "0123456789abcdef";
-    for (unsigned j = 0; ok && j < 32; j++)
-        ok = hex[digest[j] >> 4] == expected[2 * j] && hex[digest[j] & 15] == expected[2 * j + 1];
-    return ok;
-}
 static S WINAPI onDecode(const void* packed, S bytes, void* dst, S cap, int safe, int crc, int verbosity,
                          void* base, S length, void* callback, void* user, void* scratch, S scratchSize,
                          int phase) {
@@ -125,25 +84,59 @@ static S WINAPI onDecode(const void* packed, S bytes, void* dst, S cap, int safe
     SetLastError(err);
     return result;
 }
+// Check the live mapping instead of relying on a particular build's disk hash.
+bool mappedRange(HMODULE owner, const void* address, size bytes, bool code = false) {
+    if (!owner || !address || !bytes)
+        return false;
+    auto p = reinterpret_cast<std::uintptr_t>(address);
+    while (bytes) {
+        MEMORY_BASIC_INFORMATION info{};
+        if (!VirtualQuery(reinterpret_cast<void*>(p), &info, sizeof(info)) ||
+            info.AllocationBase != owner || info.Type != MEM_IMAGE || info.State != MEM_COMMIT ||
+            (info.Protect & PAGE_GUARD))
+            return false;
+        const DWORD flags = info.Protect & 0xff;
+        const bool exec = flags == PAGE_EXECUTE_READ || flags == PAGE_EXECUTE_READWRITE ||
+                          flags == PAGE_EXECUTE_WRITECOPY;
+        if (!exec && (code || (flags != PAGE_READONLY && flags != PAGE_READWRITE &&
+                              flags != PAGE_WRITECOPY)))
+            return false;
+        const auto delta = p - reinterpret_cast<std::uintptr_t>(info.BaseAddress);
+        if (delta >= info.RegionSize)
+            return false;
+        const size available = info.RegionSize - delta;
+        if (bytes <= available)
+            return true;
+        bytes -= available;
+        p += available;
+    }
+    return true;
+}
+
 // Resolve only the game's existing, named Oodle import, checked twice:
 // the expected dependency and procedure names, then the bound implementation.
 // Early initialization only. No timer, live reload or post-load replacement.
 unsigned char* lightingImport(HMODULE game, Decoder expected) {
     auto b = reinterpret_cast<unsigned char*>(game);
     auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(b);
-    if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 || dos->e_lfanew > 4096)
+    if (!expected || !mappedRange(game, dos, sizeof(*dos)) || dos->e_magic != IMAGE_DOS_SIGNATURE ||
+        dos->e_lfanew < static_cast<LONG>(sizeof(*dos)))
         return nullptr;
     auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(b + dos->e_lfanew);
-    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC)
+    if (!mappedRange(game, nt, sizeof(*nt)) || nt->Signature != IMAGE_NT_SIGNATURE ||
+        nt->FileHeader.Machine != IMAGE_FILE_MACHINE_AMD64 ||
+        nt->FileHeader.SizeOfOptionalHeader < sizeof(IMAGE_OPTIONAL_HEADER64) ||
+        nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC)
         return nullptr;
     const auto& opt = nt->OptionalHeader;
     if (opt.NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_IMPORT)
         return nullptr;
     const auto& dir = opt.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
     auto valid = [&](size off, size len) {
-        return off && off < opt.SizeOfImage && len <= opt.SizeOfImage - off;
+        return off && off < opt.SizeOfImage && len <= opt.SizeOfImage - off &&
+               mappedRange(game, b + off, len);
     };
-    if (!valid(dir.VirtualAddress, dir.Size))
+    if (dir.Size < sizeof(IMAGE_IMPORT_DESCRIPTOR) || !valid(dir.VirtualAddress, dir.Size))
         return nullptr;
     unsigned char* found = nullptr;
     for (size i = 0; i < dir.Size / sizeof(IMAGE_IMPORT_DESCRIPTOR); i++) {
@@ -175,25 +168,20 @@ unsigned char* lightingImport(HMODULE game, Decoder expected) {
     }
     return found;
 }
-bool install(const wchar_t* exe, bool verifiedCopy) {
+bool install() {
     const auto me = reinterpret_cast<HMODULE>(&__ImageBase);
     HMODULE game = GetModuleHandleW(nullptr), codec = GetModuleHandleW(L"oo2core_9_win64.dll");
-#ifdef XEMENU_ME3
-    if (!GetModuleHandleW(L"me3_mod_host.dll")) {
-        record("LIGHT REFUSED missing me3 host");
+    if (!game || !codec) {
+        record("LIGHT REFUSED missing game image or oo2core_9_win64.dll");
         return false;
     }
-#endif
-    // The standalone path has no me3 dependency. The alternate host's
-    // digest was already verified by classify(). No arbitrary process names.
-    if (!game || !codec || (!verifiedCopy && !xehost::verifiedGameImage(exe)) ||
-        !supportedFile(codec, L"oo2core_9_win64.dll",
-                       "01301592c8e51660bfdd8785ed1ad762fd103033c85414c925fc3dd4b8b6e999")) {
-        record("LIGHT REFUSED unverified game or codec version");
+    const auto proc = GetProcAddress(codec, "OodleLZ_Decompress");
+    if (!mappedRange(codec, std::bit_cast<void*>(proc), 1, true)) {
+        record("LIGHT REFUSED missing or incompatible decoder");
         return false;
     }
-    realDecode = std::bit_cast<Decoder>(GetProcAddress(codec, "OodleLZ_Decompress"));
-    auto slot = realDecode ? lightingImport(game, realDecode) : nullptr;
+    realDecode = std::bit_cast<Decoder>(proc);
+    auto slot = lightingImport(game, realDecode);
     if (!slot) {
         record("LIGHT REFUSED unsupported or already replaced decoder");
         return false;
@@ -241,8 +229,8 @@ bool install(const wchar_t* exe, bool verifiedCopy) {
 }
 } // namespace
 namespace xe {
-bool registerLighting(const wchar_t* exe, bool verifiedCopy) {
-    static const bool result = install(exe, verifiedCopy);
+bool registerLighting() {
+    static const bool result = install();
     if (!result)
         status = 3;
     return result;

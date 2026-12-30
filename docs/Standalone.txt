@@ -1,4 +1,4 @@
-XeMenu 0.7  /  Standalone  /  Windows x64
+XeMenu 0.7.1  /  Standalone  /  Windows x64
 
 关闭游戏并备份存档。通过 Steam 浏览本地文件，打开含有 nightreign.exe 的 Game 目录。
 如果已有 d3d12.dll，先备份到其他目录。只把本文件夹中的 d3d12.dll 放在 nightreign.exe 旁，不要放入 Windows 系统目录。

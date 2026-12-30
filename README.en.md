@@ -6,7 +6,7 @@ XeMenu addresses a white-screen crash at startup and intense red halos around ch
 
 ## Download
 
-**[Download XeMenu 0.7 for Windows x64](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7/XeMenu-0.7-x64.zip)** · [Release notes and checksum](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7)
+**[Download XeMenu 0.7.1 for Windows x64](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7.1/XeMenu-0.7.1-x64.zip)** · [Release notes and checksum](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7.1)
 
 Extract the archive and choose one loader. Both folders contain the same fixes.
 
@@ -43,16 +43,19 @@ To uninstall, close the game and remove the imported module or disable the profi
 
 ## How it works
 
+Starting with 0.7.1, XeMenu checks each GPU's reported Mesh Shader support, so owners of other GPU models can try the fix. The lighting fix runs independently and can work across updates if the decoder interface and lighting table layout remain compatible.
+
 - **Startup** — When a device reports no mesh shader support and the game requests a particular `DISPATCH_MESH` indirect command signature, XeMenu creates a marked placeholder. The `ExecuteIndirect` guard blocks accidental submission of that object. The original feature level is preserved.
 - **Red lighting** — After the game decompresses its resources, XeMenu adjusts lighting settings in memory. Some local lights and shadows may be reduced. Game archives on disk stay unchanged.
 - **CPU overhead** — XeMenu tracks up to eight ordinary signatures and retires entries when their owners release them. A cache hit avoids a private data query. Misses still go through the marker check. The plugin also reduces repeated log writes and bookkeeping for unrelated data.
 
 ## Logs and feedback
 
-Open `%LOCALAPPDATA%\XeMenu\XeMenu.log` and locate the most recent `XeMenu v0.7` session.
+Open `%LOCALAPPDATA%\XeMenu\XeMenu.log` and locate the most recent `XeMenu v0.7.1` session.
 
 | Entry | Meaning |
 | --- | --- |
+| `FEATURES mesh_guard=… lighting_registered=…` | The two values show initialization separately. Check the entries below for actual use. |
 | `MESH_GUARDED` with `hr=00000000` | A placeholder was created for the target signature |
 | `LIGHT APPLIED` and `LIGHT READBACK mode=2 matched=5/5` | The five lighting rows were updated and verified. `LIGHT READY` only indicates initialization |
 | `ordinary_signature ... fast=1` | A normal signature was registered for the fast path |
@@ -64,9 +67,9 @@ The DLLs are unsigned. If security software flags a file, stop using it, keep pr
 
 ## Test environment and future research
 
-Windows 11 · Intel Iris Xe `8086:46A6` · Driver `32.0.101.7092` · Game `1.3.3.0`. The lighting adjustment checks the executable and decoder library against known file hashes. A game update may leave this part inactive.
+The original 0.7 game tests used Windows 11, Intel Iris Xe `8086:46A6`, driver `32.0.101.7092` and game `1.3.3.0`. Testing of 0.7.1 so far is limited to isolated checks. GPU brand, model and game file hashes no longer determine eligibility. Lighting depends on the actual decoder binding and the PC table layout.
 
-Targeted replacement of `R11G11B10_FLOAT` lighting targets with `R16G16B16A16_FLOAT` might preserve more local lighting and shadows at a higher memory and bandwidth cost. Whether the format causes the red artifacts remains unconfirmed. XeMenu 0.7 keeps the original formats.
+Targeted replacement of `R11G11B10_FLOAT` lighting targets with `R16G16B16A16_FLOAT` might preserve more local lighting and shadows at a higher memory and bandwidth cost. Whether the format causes the red artifacts remains unconfirmed. XeMenu 0.7.1 keeps the original formats.
 
 Future ports to other games would need to check for actual mesh shader draws. A placeholder signature cannot perform those draws, so objects that depend on them could be missing in those games.
 

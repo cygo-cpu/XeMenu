@@ -86,6 +86,8 @@ xe::OrdinarySignatures ordinary;
 constexpr GUID tag = {0x0bb3a855, 0xa08d, 0x4021, {0x89, 0xca, 0x94, 0x28, 0xa0, 0xb6, 0xbc, 0x31}};
 constexpr UINT64 proof = 0x58454d454e553131ULL;
 bool knownDevice(Device* d) {
+    if (!d)
+        return false;
     auto id = d->GetAdapterLuid();
     for (unsigned i = 0; i < numTargets; ++i)
         if (id.LowPart == targets[i].luid.LowPart && id.HighPart == targets[i].luid.HighPart)
@@ -240,9 +242,9 @@ bool addList(Device* dev, D3D12_COMMAND_LIST_TYPE type) {
     ComPtr<ID3D12CommandAllocator> alloc;
     ComPtr<List> list;
     HRESULT h = dev->CreateCommandAllocator(type, IID_PPV_ARGS(alloc.GetAddressOf()));
-    if (SUCCEEDED(h))
+    if (SUCCEEDED(h) && alloc)
         h = dev->CreateCommandList(0, type, alloc.Get(), nullptr, IID_PPV_ARGS(list.GetAddressOf()));
-    if (FAILED(h)) {
+    if (FAILED(h) || !list) {
         record("list probe failed type=%u hr=%08x", (unsigned)type, unsigned(h));
         return false;
     }
@@ -262,87 +264,68 @@ bool addList(Device* dev, D3D12_COMMAND_LIST_TYPE type) {
     return true;
 }
 
-bool isIris(unsigned vendor, unsigned device, const wchar_t* name) {
-    if (vendor != 0x8086)
-        return false;
-    if (device == 0x46a6)
-        return true;
-    wchar_t tmp[160]{};
-    unsigned n = 0;
-    for (const wchar_t* s = name; *s && n < 159; ++s) {
-        wchar_t ch = *s;
-        if (ch == L'(') {
-            while (s[1] && s[1] != L')')
-                ++s;
-            if (s[1])
-                ++s;
-            continue;
-        }
-        if (ch >= L'A' && ch <= L'Z')
-            ch += 32;
-        if ((ch >= L'a' && ch <= L'z') || (ch >= L'0' && ch <= L'9'))
-            tmp[n++] = ch;
-    }
-    return !wcscmp(tmp, L"intelirisxegraphics") || !wcscmp(tmp, L"intelirisxe");
+// Only a positive "no mesh support" result calls for a placeholder.
+// Neither GPU identity nor a failed feature query can establish that.
+constexpr bool needsMeshGuard(HRESULT result, D3D12_MESH_SHADER_TIER tier) {
+    return SUCCEEDED(result) && tier == D3D12_MESH_SHADER_TIER_NOT_SUPPORTED;
 }
-#ifdef XEMENU_ME3
-bool hasIrisAdapter() {
-    ComPtr<IDXGIFactory1> f;
-    if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(f.GetAddressOf()))))
-        return false;
-    for (UINT i = 0; i < 32; ++i) {
-        ComPtr<IDXGIAdapter1> a;
-        DXGI_ADAPTER_DESC1 v{};
-        if (FAILED(f->EnumAdapters1(i, a.GetAddressOf())))
-            break;
-        if (SUCCEEDED(a->GetDesc1(&v)) && !(v.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) &&
-            isIris(v.VendorId, v.DeviceId, v.Description))
-            return true;
-    }
-    return false;
-}
-#endif
+
 bool inspect() {
     ComPtr<IDXGIFactory1> fac;
-    if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(fac.GetAddressOf()))))
+    auto create = systemCreateDevice();
+    if (!create || FAILED(CreateDXGIFactory1(IID_PPV_ARGS(fac.GetAddressOf()))) || !fac) {
+        record("MESH UNAVAILABLE graphics runtime");
         return false;
-    for (UINT i = 0; i < 32; i++) {
+    }
+    for (UINT i = 0;; ++i) {
         ComPtr<IDXGIAdapter1> ad;
-        if (FAILED(fac->EnumAdapters1(i, ad.GetAddressOf())))
+        if (FAILED(fac->EnumAdapters1(i, ad.GetAddressOf())) || !ad)
             break;
         DXGI_ADAPTER_DESC1 desc{};
-        if (FAILED(ad->GetDesc1(&desc)) || !isIris(desc.VendorId, desc.DeviceId, desc.Description) ||
-            (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE))
+        if (FAILED(ad->GetDesc1(&desc)))
             continue;
+        // Do not start an additional software rasterizer while probing the GPUs.
+        if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+            continue;
+        if (numTargets == kCapacity) {
+            record("MESH probe capacity reached");
+            break;
+        }
         ComPtr<Device> device;
-        auto create = systemCreateDevice();
-        if (!create)
-            return false;
-        HRESULT hr = create(ad.Get(), D3D_FEATURE_LEVEL_12_1, IID_PPV_ARGS(device.GetAddressOf()));
-        if (FAILED(hr)) {
-            record("adapter %u unavailable hr=%08x", i, unsigned(hr));
+        // This is a separate probe. The application's original request is forwarded unchanged.
+        HRESULT hr = create(ad.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(device.GetAddressOf()));
+        if (FAILED(hr) || !device) {
+            record("adapter %u %04X:%04X unavailable hr=%08x", i, desc.VendorId, desc.DeviceId, unsigned(hr));
             continue;
         }
         auto dev = device.Get();
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 caps{};
         hr = dev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &caps, sizeof(caps));
-        record("adapter %u 8086:%04X options7=%08x tier=%u", i, unsigned(desc.DeviceId), unsigned(hr),
-               unsigned(caps.MeshShaderTier));
-        if (FAILED(hr) || caps.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED)
+        const bool needed = needsMeshGuard(hr, caps.MeshShaderTier);
+        record("adapter %u %04X:%04X options7=%08x tier=%u mesh=%s", i,
+               desc.VendorId, desc.DeviceId, unsigned(hr), unsigned(caps.MeshShaderTier),
+               FAILED(hr) ? "unknown" : (needed ? "candidate" : "native"));
+        if (!needed)
             continue;
         auto t = *reinterpret_cast<void***>(dev);
         if (!runtimeSlot(&t[deviceSignatureSlot()])) {
-            record("unknown device table");
-            return false;
+            record("MESH adapter %u skipped: unknown device table", i);
+            continue;
         }
+        // A failed probe on one adapter must not discard eligible adapters.
+        const unsigned saved = numLists;
+        bool complete = true;
         for (auto type : {D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_TYPE_COMPUTE,
-                          D3D12_COMMAND_LIST_TYPE_BUNDLE})
+                          D3D12_COMMAND_LIST_TYPE_BUNDLE}) {
             if (!addList(dev, type)) {
-                record("unknown list table: %u", unsigned(type));
-                return false;
+                record("MESH adapter %u skipped: list type=%u", i, unsigned(type));
+                numLists = saved;
+                complete = false;
+                break;
             }
-        if (numTargets >= kCapacity)
-            return false;
+        }
+        if (!complete)
+            continue;
         targets[numTargets++] = {dev->GetAdapterLuid()};
         bool seen = false;
         for (unsigned z = 0; z < numDev; z++)
@@ -353,50 +336,22 @@ bool inspect() {
     }
     return numDev > 0 && numLists > 0;
 }
-bool init() {
-    wchar_t exe[1024]{};
-    DWORD len = GetModuleFileNameW(nullptr, exe, 1024);
-    if (!len || len >= 1024 || !wcsrchr(exe, L'\\'))
+
+bool registerMeshGuard() {
+    if (!inspect())
         return false;
-    const wchar_t* name = wcsrchr(exe, L'\\') + 1;
-    const auto host = xehost::classify(exe);
-    if (host == xehost::Kind::Other)
-        return false;
-    const bool testing = host == xehost::Kind::Test;
-    if (!xe::openLog(testing))
-        return false;
-#ifdef XEMENU_STANDALONE
-    record("XeMenu v" XEMENU_LABEL " standalone begin %ls pid=%lu", name, GetCurrentProcessId());
-#else
-    record("XeMenu v" XEMENU_LABEL " me3 begin %ls pid=%lu", name, GetCurrentProcessId());
-#endif
-    const bool copy = host == xehost::Kind::VerifiedCopy;
-    if (copy)
-        record("VERIFIED_GAME_COPY version=1.3.3.0");
-#ifdef XEMENU_ME3
-    if (HMODULE first = xehost::standaloneLoaded(exe)) {
-        if (GetProcAddress(first, "XeMenuLocalLightStatus")) {
-            record("STANDALONE_PRESENT integrated game directory plugin owns graphics and lighting");
-        } else {
-            record("LEGACY_STANDALONE legacy graphics copy detected, use one integrated build only");
-            // Allow migration from the tested 0.4 + me3 arrangement without
-            // touching the graphics callbacks already owned by the old DLL.
-            if (!testing && hasIrisAdapter())
-                xe::registerLighting(exe, copy);
-        }
-        return true;
-    }
-#endif
-    if (!inspect()) {
-        record("no compatible target or table");
-        return false;
-    }
-    // The runtime and this non-unloadable session extension must outlive the tables.
     HMODULE keep = nullptr;
-    for (auto p : {static_cast<void*>(&__ImageBase), static_cast<void*>(devs[0].table),
-                   static_cast<void*>(lists[0].table)})
-        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                                reinterpret_cast<LPCWSTR>(p), &keep))
+    const auto pin = [&](void* address) {
+        return GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                                  reinterpret_cast<LPCWSTR>(address), &keep) != FALSE;
+    };
+    if (!pin(&__ImageBase))
+        return false;
+    for (unsigned i = 0; i < numDev; ++i)
+        if (!pin(devs[i].table))
+            return false;
+    for (unsigned i = 0; i < numLists; ++i)
+        if (!pin(lists[i].table))
             return false;
     for (unsigned i = 0; i < numLists; i++) {
         if (!exchangeSlot(&lists[i].table[listIndirectSlot()], reinterpret_cast<void*>(lists[i].exec),
@@ -414,12 +369,59 @@ bool init() {
     }
     active.store(true, std::memory_order_release);
     record("READY devices=%u tables=%u list_tables=%u", numTargets, numDev, numLists);
-    // Both entry points use the same lighting component. If this optional
-    // stage fails closed, keep the working graphics guard active.
-    if (!testing && !xe::registerLighting(exe, copy))
-        record("LIGHTING_UNAVAILABLE mesh guard remains active");
-
     return true;
+}
+
+// Keep the two paths independent. A device using native mesh dispatch can
+// still receive the lighting fix, and a layout change cannot disable startup.
+template <class Lighting, class Mesh>
+bool startFeatures(bool testing, Lighting lighting, Mesh mesh) {
+    const bool lightReady = !testing && lighting();
+    const bool guard = mesh();
+    record("FEATURES mesh_guard=%u lighting_registered=%u", unsigned(guard), unsigned(lightReady));
+    if (!lightReady && !testing)
+        record("LIGHTING_UNAVAILABLE");
+    if (!guard && !lightReady)
+        record("FEATURES no fixes active");
+    // A normal loader can leave the game unchanged. The isolated graphics
+    // tests still require a real guard.
+    return !testing || guard;
+}
+
+bool init() {
+    wchar_t exe[1024]{};
+    DWORD len = GetModuleFileNameW(nullptr, exe, 1024);
+    if (!len || len >= 1024 || !wcsrchr(exe, L'\\'))
+        return false;
+    const wchar_t* name = wcsrchr(exe, L'\\') + 1;
+    const auto host = xehost::classify(exe);
+    if (host == xehost::Kind::Other)
+        return false;
+    const bool testing = host == xehost::Kind::Test;
+    xe::openLog(testing); // Diagnostics are optional.
+#ifdef XEMENU_STANDALONE
+    record("XeMenu v" XEMENU_LABEL " standalone begin %ls pid=%lu", name, GetCurrentProcessId());
+#else
+    record("XeMenu v" XEMENU_LABEL " me3 begin %ls pid=%lu", name, GetCurrentProcessId());
+#endif
+    const bool copy = host == xehost::Kind::VerifiedCopy;
+    if (copy)
+        record("VERIFIED_GAME_COPY matches sibling nightreign.exe");
+#ifdef XEMENU_ME3
+    if (HMODULE first = xehost::standaloneLoaded(exe)) {
+        if (GetProcAddress(first, "XeMenuLocalLightStatus")) {
+            record("STANDALONE_PRESENT integrated game directory plugin owns graphics and lighting");
+        } else {
+            record("LEGACY_STANDALONE legacy graphics copy detected, use one integrated build only");
+            // Allow migration from the tested 0.4 + me3 arrangement without
+            // touching the graphics callbacks already owned by the old DLL.
+            if (!testing)
+                xe::registerLighting();
+        }
+        return true;
+    }
+#endif
+    return startFeatures(testing, xe::registerLighting, registerMeshGuard);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool XeMenuInit() {

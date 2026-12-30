@@ -4,6 +4,6 @@
 namespace xe {
 bool openLog(bool test);
 void record(const char* fmt, ...);
-bool registerLighting(const wchar_t* exe, bool verifiedCopy);
+bool registerLighting();
 unsigned lightingStatus();
 } // namespace xe

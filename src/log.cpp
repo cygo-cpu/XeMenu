@@ -10,6 +10,8 @@ namespace xe {
 wchar_t logpath[1024]{};
 SRWLOCK guard = SRWLOCK_INIT;
 void record(const char* fmt, ...) {
+    if (!*logpath)
+        return;
     DWORD err = GetLastError();
     char line[512];
     int n = snprintf(line, sizeof(line), "%llu ", (unsigned long long)GetTickCount64());
@@ -35,17 +37,22 @@ bool openLog(bool testing) {
     wchar_t local[840]{};
     DWORD len = 0;
     if (testing) {
-        if (!GetModuleFileNameW(reinterpret_cast<HMODULE>(&__ImageBase), logpath, 980) ||
-            !wcsrchr(logpath, L'\\'))
+        len = GetModuleFileNameW(reinterpret_cast<HMODULE>(&__ImageBase), logpath, 980);
+        if (!len || len >= 980 ||
+            !wcsrchr(logpath, L'\\')) {
+            logpath[0] = 0;
             return false;
+        }
         wcscpy(wcsrchr(logpath, L'\\') + 1, L"test.log");
     } else {
         len = GetEnvironmentVariableW(L"LOCALAPPDATA", local, 840);
         if (!len || len >= 840)
             return false;
         swprintf(logpath, 1024, L"%ls\\XeMenu", local);
-        if (!CreateDirectoryW(logpath, nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
+        if (!CreateDirectoryW(logpath, nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
+            logpath[0] = 0;
             return false;
+        }
         wcscat(logpath, L"\\XeMenu.log");
     }
     return true;

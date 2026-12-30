@@ -1,4 +1,4 @@
-XeMenu 0.7  /  ELDEN RING NIGHTREIGN  /  Windows x64
+XeMenu 0.7.1  /  ELDEN RING NIGHTREIGN  /  Windows x64
 
 解压后任选一种方式。两种方式都包含启动和光照修复。
 
@@ -18,4 +18,12 @@ Extract the archive and choose one loader. Both include the startup and lighting
 
 Offline use only. Back up existing files before installation. Use a single loader.
 
-https://github.com/cygo-cpu/XeMenu
+测试反馈 / Test feedback
+
+请说明使用的入口、显卡型号、驱动和游戏版本，以及是启动闪退、进不了菜单，还是能进游戏但仍有红影。
+请从下方日志中找到最后一次 “XeMenu v0.7.1” 开始的记录，只发这一段，先删去个人信息。找不到或只有旧版记录也请说明。
+
+Please tell me which loader, GPU, driver and game version you used. Did it crash on launch, stop before the menu, or run with red lighting?
+Open the log below and send just the section starting at the last “XeMenu v0.7.1” line. Remove any personal details first. If the file is missing or only shows older sessions, please mention that too.
+
+%LOCALAPPDATA%\XeMenu\XeMenu.log

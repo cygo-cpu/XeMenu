@@ -1,8 +1,23 @@
-# XeMenu 0.7 · Technical checks
+# XeMenu · Technical checks
 
 [中文说明](../README.md) · [English guide](../README.en.md)
 
-## 运行记录
+## 0.7.1 · 独立验证 / Isolated checks
+
+0.7.1 通过了 34 项编译期检查和 14 项独立运行测试。本次没有启动游戏。下方 0.7 的游戏日志与性能数据仅供参考。
+
+Version 0.7.1 passed 34 compile-time checks and 14 isolated runs. The game was not launched for this release. All in-game logs and timings below refer to earlier versions.
+
+| Runs | Coverage |
+| --- | --- |
+| 2 | Independent decisions for all four combinations of the startup and lighting fixes. A synthetic executable and stub decoder exercised import validation. Synthetic lighting data passed the callback and five-row readback checks. |
+| 4 | Standalone and me3 individually, then both initialization orders. Ordinary calls passed through and the marked placeholder was blocked. No work was submitted to a GPU queue. |
+| 1 | Signature cache stress, including object lifetime and concurrent creation. |
+| 7 | File identification with two matching synthetic builds, altered contents, different lengths, an empty file, a missing sibling and a read-only comparison of the local game copy. |
+
+Independent production builds produced byte-identical DLLs and ZIP files. The package includes production DLLs only.
+
+## 0.7 · 游戏运行记录
 
 直放版和 me3 版使用相同的图形与光照代码。两种入口同时存在时，me3 会记录 `STANDALONE_PRESENT`，将控制权交给游戏目录里的插件。下面按进程汇总两轮发布前的日志，同一轮出现两个入口时只计算一次。
 
@@ -22,7 +37,7 @@
 
 The two sessions above were recorded during development of 0.7. One used the standalone loader. The other recorded both loader headers for a single process and `STANDALONE_PRESENT`. Standalone handled both sets of lighting and command signature events. No raw logs, process IDs, private paths or saves are included.
 
-## Isolated checks for the release build
+## 0.7 isolated checks
 
 | Exercise | Observed result |
 | --- | --- |
@@ -38,6 +53,6 @@ An isolated CPU benchmark measured a cached ordinary call at 7.42 ns in 0.7 and 
 
 [CSV data](timings.csv) · [中文性能报告](PERFORMANCE.zh-CN.md) · [Build and test commands](../BUILD.md)
 
-## Test environment
+## 0.7 test environment
 
 Windows 11, Intel Iris Xe `8086:46A6`, Intel driver `32.0.101.7092`, ELDEN RING NIGHTREIGN `1.3.3.0`.

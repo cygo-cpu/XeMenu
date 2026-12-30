@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+- Evaluate Mesh Shader support per hardware adapter, including Intel UHD and non-Intel models. The probe no longer requires feature level 12_1. The game still requests its own feature level.
+- Decide lighting and startup independently. Check the live decoder import and decoded PC lighting table instead of comparing game and codec file digests against one build.
+- Identify the optional alternate game copy by comparison with its sibling game file. Leave unrelated launchers alone.
+- Report adapter IDs, probe results and registration for each feature. Allow startup even if diagnostics cannot be opened.
+
 ## 0.7
 
 - Ship one Windows x64 ZIP with separate Standalone and me3 folders, offline profiles and a checksum manifest.

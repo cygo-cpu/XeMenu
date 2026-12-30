@@ -1,4 +1,4 @@
-XeMenu 0.7  /  me3  /  Windows x64
+XeMenu 0.7.1  /  me3  /  Windows x64
 
 me3 自带离线启动选项，无需手动改名游戏文件。选择以下任一方式。
 
