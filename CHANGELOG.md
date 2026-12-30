@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.7.0-rc.1
+## 0.7
 
-- Register up to eight known ordinary D3D12 command signatures for faster forwarding. Retract each entry when its owner releases the lifetime marker. Fall back to the original check on a miss.
-- Keep the mesh placeholder guard. Preserve submission counters while removing recurring log writes from the ordinary path.
-- Reduce bookkeeping after unrelated resource decodes. Preserve later eligible lighting edits.
-- Distribute one combined fix in two mutually exclusive packages. The standalone loader has been verified in game. The me3 loader passed isolated and duplicate-loader checks.
-- See [verification scope](docs/TESTING.md) for results and outstanding tests.
+- Ship one Windows x64 ZIP with separate Standalone and me3 folders, offline profiles and a checksum manifest.
+- Include the D3D12 startup guard and the in-memory local lighting fix in both loaders.
+- Track up to eight ordinary command signatures. Retire entries when their owners release the lifetime marker and keep the original marker check on a miss.
+- Preserve submission counters while reducing repeated logging and work after unrelated resource decodes.
+- Document offline setup, restoration, [technical checks](docs/TESTING.md) and [research credits](README.en.md).
 
 ## Earlier development
 

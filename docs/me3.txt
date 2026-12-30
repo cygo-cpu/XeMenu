@@ -1,24 +1,16 @@
-XeMenu 0.7.0-rc.1 | me3 | Windows x64
+XeMenu 0.7  /  me3  /  Windows x64
 
-仅限离线。退出游戏，移出旧版 XeMenu 的 d3d12.dll，停用旧的 XeMenu、XeLocalLight、XeLight 和 525。
-解压到独立目录，保持 XeMenu.dll 与配置文件同目录。XeMenu.me3 使用默认存档。XeMenu-Test.me3 使用独立的 Xe05Test.sl2。
-两份配置只选一份。也可在现有离线配置中添加 XeMenu.dll 原生模块，推荐提前加载。退出游戏后取消加载即可卸载。
+1. 关闭游戏，确认游戏目录中没有 XeMenu 直放版 d3d12.dll。
+2. 将本文件夹解压到独立目录，保持 XeMenu.dll 与两个 .me3 文件同目录。
+3. 通过 me3 加载 XeMenu.me3 使用默认存档，或使用 XeMenu-Test.me3 指定独立存档 Xe05Test.sl2。
+4. 随包配置均设置了 start_online = false。通过 me3 启动即可，无需手动改名游戏文件。
+自建配置可参考两份示例，把 XeMenu.dll 作为提前加载的原生模块。退出游戏后停用对应配置或移除模块即可卸载。
 
-Offline only. Close the game. Remove the old XeMenu proxy and disable old XeMenu, XeLocalLight, XeLight and 525 entries.
-Extract to a separate directory. Keep XeMenu.dll beside the profiles. Select just one profile.
-XeMenu.me3 uses the default save. XeMenu-Test.me3 uses Xe05Test.sl2, a separate test save.
-Existing offline profiles can also add the native DLL. Prefer early loading. Remove the entry after exit to uninstall.
+1. Close the game and remove any XeMenu standalone d3d12.dll from the game directory.
+2. Extract this folder separately and keep XeMenu.dll beside the two .me3 profiles.
+3. Open XeMenu.me3 with me3 for the default save, or select XeMenu-Test.me3 for a separate Xe05Test.sl2 save.
+4. Both profiles set start_online = false. Launch through me3. No manual executable renaming is needed.
+For a custom profile, use the included examples to load XeMenu.dll early as a native module. To uninstall, exit the game and disable the profile or remove the module.
 
-日志 / Log: %LOCALAPPDATA%\XeMenu\XeMenu.log
-请核对最后一轮 / Check the last session:
-MESH_GUARDED
-LIGHT APPLIED
-LIGHT READBACK mode=2 matched=5/5
-
-游戏内已确认重复加载保护，me3 独立运行仍待验证。如出现 STANDALONE_PRESENT，请移出直放版。已验证参数版本为 1.3.3.0。局部光照和阴影效果可能减少。只用一种加载方式，不支持联机或受保护启动。
-DLL 无数字签名。安全软件如有告警请停用并核对，勿关闭防护。
-Release candidate. The me3 loader passed isolated and duplicate checks. An independent me3-only in-game test is pending. STANDALONE_PRESENT means the standalone DLL took priority. Lighting targets the verified 1.3.3.0 build.
-Local light and shadow effects may be reduced. Use one loader only. Online play and protected launchers are unsupported.
-Unsigned DLL. If security software flags it, stop and verify the file. Keep protection enabled.
-
+%LOCALAPPDATA%\XeMenu\XeMenu.log
 https://github.com/cygo-cpu/XeMenu

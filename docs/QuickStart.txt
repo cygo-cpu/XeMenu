@@ -1,0 +1,21 @@
+XeMenu 0.7  /  ELDEN RING NIGHTREIGN  /  Windows x64
+
+解压后任选一种方式。两种方式都包含启动和光照修复。
+
+  Standalone   只复制 d3d12.dll 到 Game 目录，与 nightreign.exe 放在一起。
+               DLL 本身不会切换到离线模式。离线步骤和还原方法见此文件夹中的 README.txt。
+  me3          保持文件夹完整，用 me3 加载 XeMenu.me3。独立测试存档使用 XeMenu-Test.me3。
+               使用 me3 版时移出游戏目录里的 XeMenu 直放版。
+
+仅供离线使用。不要将两个文件夹的内容一起复制进游戏。安装前备份原文件。
+
+Extract the archive and choose one loader. Both include the startup and lighting fixes.
+
+  Standalone   Copy only d3d12.dll next to Game\nightreign.exe.
+               The DLL does not set offline mode. See Standalone\README.txt for offline setup and restoration.
+  me3          Keep the folder intact and open XeMenu.me3 with me3. Use XeMenu-Test.me3 for a separate save.
+               Remove the XeMenu standalone DLL from the game folder when using me3.
+
+Offline use only. Back up existing files before installation. Use a single loader.
+
+https://github.com/cygo-cpu/XeMenu

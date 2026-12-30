@@ -1,25 +1,29 @@
-## XeMenu 0.7.0-rc.1 · Windows x64
+## XeMenu 0.7
 
-《艾尔登法环 黑夜君临》Intel Iris Xe 离线兼容修复。一个 DLL 同时处理启动白屏闪退和大面积红影，无需另装 525。局部光源和阴影可能减少。
+修复《艾尔登法环 黑夜君临》在 Intel Iris Xe 上的启动白屏闪退和大片红影，减少普通间接命令与资源检查的 CPU 开销。
 
-**下载下列一个 ZIP。** 首次使用推荐游戏目录版。使用前备份旧文件与存档，停用其他 XeMenu 和光照修复。只用于已有的离线环境。
+**[下载 XeMenu-0.7-x64.zip](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7/XeMenu-0.7-x64.zip)**
 
-| 文件 | 安装方法与验证范围 |
-| --- | --- |
-| `XeMenu-0.7.0-rc.1-Standalone-x64.zip` | 复制 `d3d12.dll` 到 `Game` 下游戏程序旁。已通过游戏内验证 |
-| `XeMenu-0.7.0-rc.1-me3-x64.zip` | 移出直放版，用 me3 加载随包的 `XeMenu.me3`。独立测试通过，单独进入游戏待验证 |
+一个压缩包包含两种加载方式，解压后任选一种。
 
-测试环境为 Iris Xe `8086:46A6`、驱动 `32.0.101.7092`、游戏 `1.3.3.0`。两轮游戏均由直放版处理并完成光照回读。第二轮验证了 me3 能避免重复接管。普通命令快速缓存已登记，实际帧率变化未测量。
+- **Standalone**　把 `Standalone/d3d12.dll` 复制到 `nightreign.exe` 旁，按[离线启动步骤](https://github.com/cygo-cpu/XeMenu/blob/v0.7/README.md)运行。
+- **me3**　保留 `me3` 文件夹中的文件，用 me3 打开 `XeMenu.me3`。随包配置已设置离线模式，无需改名游戏文件。
 
-[中文安装与卸载](https://github.com/cygo-cpu/XeMenu/blob/v0.7.0-rc.1/README.md) · [测试记录](https://github.com/cygo-cpu/XeMenu/blob/v0.7.0-rc.1/docs/TESTING.md)
+仅限离线游玩。局部光源和阴影效果可能减少。
 
 ## English
 
-Addresses the Intel Iris Xe startup crash and red halos in ELDEN RING NIGHTREIGN. Local lighting and shadows may be reduced. No separate 525 mod is needed.
+XeMenu addresses the white-screen startup crash and red halos in ELDEN RING NIGHTREIGN on Intel Iris Xe. It also reduces CPU overhead for common indirect commands and resource checks.
 
-- **Standalone** is the recommended download. Place `d3d12.dll` next to the game executable in `Game`. Verified in game.
-- **me3** is experimental. Remove the standalone copy first and load `XeMenu.me3`. Isolated loader tests passed. In the mixed in-game session, me3 detected the standalone DLL and yielded to it. A separate me3-only playtest is pending.
+Download **XeMenu-0.7-x64.zip** and choose one loader.
 
-Use one loader in an existing offline setup. Back up your files and saves first. The DLLs are unsigned. Check the ZIP against `SHA256SUMS.txt` and keep security software enabled. The CPU improvements were measured in isolation. No in-game FPS gain is claimed.
+- **Standalone** — Copy `Standalone/d3d12.dll` next to `nightreign.exe` and follow the [offline setup guide](https://github.com/cygo-cpu/XeMenu/blob/v0.7/README.en.md).
+- **me3** — Keep the `me3` folder intact and open `XeMenu.me3` with me3. The included profile selects offline play without renaming game files.
 
-[English installation guide](https://github.com/cygo-cpu/XeMenu/blob/v0.7.0-rc.1/README.en.md) · [Test results](https://github.com/cygo-cpu/XeMenu/blob/v0.7.0-rc.1/docs/TESTING.md)
+Offline play only. Some local lighting and shadows may be reduced.
+
+**SHA-256 · XeMenu-0.7-x64.zip**
+
+```text
+035f4b777fd9dfa09375b07bbe312b0b843e78b184d4e77829b53d501ff122ed
+```

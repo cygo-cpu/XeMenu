@@ -1,24 +1,32 @@
-XeMenu 0.7.0-rc.1 | Standalone | Windows x64
+XeMenu 0.7  /  Standalone  /  Windows x64
 
-仅限已有的离线模组环境。退出游戏，先把旧的同名 DLL 备份到游戏目录以外，关闭 me3 里的旧 XeMenu、XeLocalLight、XeLight 及 525。
-本包只需复制 d3d12.dll 到 Game 下 nightreign.exe 旁。不要放到系统目录。沿用原有离线启动方式。插件本身不会切换联网状态。
-不需要 me3 版 XeMenu.dll。退出游戏后移出本包的 d3d12.dll 即可停用，按需恢复原来的文件。
+关闭游戏并备份存档。通过 Steam 浏览本地文件，打开含有 nightreign.exe 的 Game 目录。
+如果已有 d3d12.dll，先备份到其他目录。只把本文件夹中的 d3d12.dll 放在 nightreign.exe 旁，不要放入 Windows 系统目录。
 
-For offline mod environments only. Close the game and back up any existing app-local DLL outside the game directory.
-Disable old XeMenu entries, XeLocalLight, XeLight and 525. Copy d3d12.dll next to Game\nightreign.exe.
-Use your existing offline launch method. The DLL does not switch the game offline. Do not put it in the Windows directory.
-Exit the game and remove this copy to uninstall. Restore any previous files as needed.
+离线启动
+已有离线启动环境时，沿用原有方式。没有离线配置时可使用以下方法。仅用于离线游玩。
+1. 确认 start_protected_game.exe 是原启动器且没有同名备份。将它改名为 start_protected_game_original.exe 并保留。
+2. 复制 nightreign.exe，将副本改名为 start_protected_game.exe。保留原来的 nightreign.exe。
+3. 通过 Steam 启动，仅使用离线模式。若出现 Easy Anti-Cheat 或 “Untrusted system file” 提示，退出并检查文件。不要尝试联机。
+如果以前已做过上述操作，或文件状态不明，请勿覆盖现有备份。也可改用压缩包里的 me3 方式。
 
-日志 / Log: %LOCALAPPDATA%\XeMenu\XeMenu.log
-请核对最后一轮 / Check the last session:
-MESH_GUARDED
-LIGHT APPLIED
-LIGHT READBACK mode=2 matched=5/5
+还原
+退出游戏，移出 XeMenu 的 d3d12.dll。若手动执行过上述操作，移出那份改名的副本，将自己备份的原启动器恢复为 start_protected_game.exe。
+再次使用官方联机前，恢复原版文件并在 Steam 中验证完整性。
 
-游戏目录版已在 Iris Xe 46A6 和 32.0.101.7092 上进入游戏验证。已验证参数版本为 1.3.3.0。局部光照和阴影效果可能减少。只用一种加载方式，不支持联机或受保护启动。
-DLL 无数字签名。安全软件如有告警请停用并核对，勿关闭防护。
-Release candidate. Tested in game on Iris Xe 46A6 with driver 32.0.101.7092. Lighting targets the verified 1.3.3.0 build.
-Local light and shadow effects may be reduced. Use one loader only. Online play and protected launchers are unsupported.
-Unsigned DLL. If security software flags it, stop and verify the file. Keep protection enabled.
+Close the game and back up your saves. Open the Game directory containing nightreign.exe through Steam.
+Back up any existing d3d12.dll elsewhere, then place only this folder's d3d12.dll next to nightreign.exe. Keep it out of Windows system folders.
 
+Offline launch
+Keep your existing offline setup if you have one. Otherwise, the following manual method is for offline play only.
+1. Check that start_protected_game.exe is the original launcher and the backup name is free. Rename the launcher to start_protected_game_original.exe and keep it.
+2. Copy nightreign.exe and name the copy start_protected_game.exe. Keep the original nightreign.exe.
+3. Start from Steam and stay offline. If Easy Anti-Cheat or an “Untrusted system file” warning appears, exit and check the files. Do not go online.
+If a previous setup or backup already exists, avoid overwriting it. The me3 option is also included.
+
+Restore
+Close the game and remove the XeMenu d3d12.dll. If you used the manual method, move the renamed copy out and restore the backed-up launcher as start_protected_game.exe.
+Restore the original files and verify integrity in Steam before returning to official online play.
+
+%LOCALAPPDATA%\XeMenu\XeMenu.log
 https://github.com/cygo-cpu/XeMenu

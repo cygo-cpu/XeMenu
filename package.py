@@ -1,8 +1,9 @@
-"""Package a build into two mutually exclusive ZIPs and a checksum manifest."""
+"""Create one versioned archive with separate standalone and me3 folders."""
 import argparse
 import hashlib
 from pathlib import Path
 import re
+import struct
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
@@ -15,52 +16,62 @@ def checksum(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def archive(dest, entries):
-    with zipfile.ZipFile(dest, 'x', compression=zipfile.ZIP_DEFLATED) as z:
-        for key, data in entries.items():
-            item = zipfile.ZipInfo(key, (2024, 1, 1, 0, 0, 0))
-            item.external_attr = 0o100644 << 16
-            z.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    with zipfile.ZipFile(dest) as z:
-        assert z.testzip() is None and z.namelist() == list(entries)
-        for key, data in entries.items():
-            assert z.read(key) == data
+def readme(filename):
+    text = (ROOT / "docs" / filename).read_text(encoding="utf-8")
+    return text.replace("\n", "\r\n").encode("utf-8-sig")
+
+
+def read_dll(src, folder, name):
+    blob = (src / folder / name).read_bytes()
+    if len(blob) < 64 or blob[:2] != b"MZ":
+        raise SystemExit("Invalid executable image for " + name)
+    offset = struct.unpack_from("<I", blob, 60)[0]
+    if blob[offset:offset + 6] != b"PE\0\0\x64\x86":
+        raise SystemExit("Expected Windows x64 DLL for " + name)
+    label = f"XeMenu v{VERSION} {folder.lower()} begin".encode("ascii")
+    if label not in blob or "xe-check.exe".encode("utf-16le") in blob:
+        raise SystemExit("Unexpected build, version or loader for " + name)
+    return blob
 
 
 def package(src, dest):
-    variant = 'XeMenu'
-    release = NAME
-    # Only explicitly named files are included. Do not pack a development tree.
-    if any(src.rglob('*.exe')) or any(src.rglob('*.a')):
-        raise SystemExit('Use the two production outputs from build.py.')
+    if any(src.rglob("*.exe")) or any(src.rglob("*.a")):
+        raise SystemExit("Use the production output from build.py.")
+    entries = {
+        "README.txt": readme("QuickStart.txt"),
+        "Standalone/d3d12.dll": read_dll(src, "Standalone", "d3d12.dll"),
+        "Standalone/README.txt": readme("Standalone.txt"),
+        "me3/XeMenu.dll": read_dll(src, "me3", "XeMenu.dll"),
+        "me3/README.txt": readme("me3.txt"),
+    }
+    for p in ("XeMenu.me3", "XeMenu-Test.me3"):
+        data = (src / "me3" / p).read_bytes()
+        if data != (ROOT / "profiles" / p).read_bytes():
+            raise SystemExit("Unexpected profile " + p)
+        entries["me3/" + p] = data
+
+    entries["SHA256SUMS.txt"] = "".join(
+        f"{checksum(data)}  {path}\n" for path, data in entries.items()
+    ).encode("ascii")
+
     dest.mkdir(parents=True, exist_ok=True)
-    checks = []
-    for folder, dll in [('Standalone', 'd3d12.dll'), ('me3', variant + '.dll')]:
-        contents = (src / folder / dll).read_bytes()
-        if b'MZ' != contents[:2] or 'xe-check.exe'.encode('utf-16le') in contents:
-            raise SystemExit('Invalid production input.')
-        if b'XeMenu v' + VERSION.encode('ascii') + b' ' + folder.lower().encode('ascii') + b' begin' not in contents:
-            raise SystemExit('Wrong edition for packaging.')
-        if ('XeMenu v' + VERSION).encode('ascii') not in contents:
-            raise SystemExit('Unexpected version.')
-        doc = (ROOT / 'docs' / (folder + '.txt')).read_text(encoding='utf-8')
-        entries = {dll: contents, 'README.txt': doc.replace('\n', '\r\n').encode('utf-8-sig')}
-        if folder == 'me3':
-            for p in [variant + '.me3', variant + '-Test.me3']:
-                entries[p] = (src / folder / p).read_bytes()
-                assert entries[p] == (ROOT / 'profiles' / p).read_bytes()
-        entries['SHA256.txt'] = (checksum(contents) + '  ' + dll + '\n').encode()
-        path = dest / (release + '-' + folder + '-x64.zip')
-        archive(path, entries)
-        checks.append(checksum(path.read_bytes()) + '  ' + path.name)
-        print(path.name, checksum(contents), dll)
-    with (dest / 'SHA256SUMS.txt').open('x', encoding='ascii', newline='\n') as f:
-        f.write('\n'.join(checks) + '\n')
+    archive = dest / (NAME + "-x64.zip")
+    with zipfile.ZipFile(archive, "x") as z:
+        for path, data in entries.items():
+            item = zipfile.ZipInfo(path, (2024, 1, 1, 0, 0, 0))
+            item.create_system = 3
+            item.external_attr = 0o100644 << 16
+            z.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    with zipfile.ZipFile(archive) as z:
+        if (z.testzip() is not None or z.namelist() != list(entries)
+                or any(z.read(path) != data for path, data in entries.items())):
+            raise SystemExit("Package verification failed.")
+    print(checksum(archive.read_bytes()), archive.name)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--input', default='build')
-    parser.add_argument('--output', default='dist')
+    parser.add_argument("--input", default="build")
+    parser.add_argument("--output", default="dist")
     args = parser.parse_args()
     package(Path(args.input).resolve(), Path(args.output).resolve())

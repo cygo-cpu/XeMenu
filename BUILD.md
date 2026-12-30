@@ -1,4 +1,4 @@
-# Build XeMenu 0.7.0-rc.1
+# Build XeMenu 0.7
 
 Windows x64. Tested with Python 3.12, llvm-mingw UCRT x86_64 and Clang 19.1.7. The Windows headers and import libraries are from llvm-mingw. The scripts use the Python standard library and do not download dependencies. Choose new or empty output directories for each build.
 
@@ -11,7 +11,7 @@ python -I build.py --output build
 python -I package.py --input build --output dist
 ```
 
-The builder runs compile-time tests and creates `build/Standalone/d3d12.dll` and `build/me3/XeMenu.dll`. The packager uses an explicit allowlist, excludes test builds, checks the archives and generates SHA256SUMS.txt. GitHub source archives should contain this source tree only. Attach the two binary ZIPs and checksum file separately to a prerelease.
+The builder runs compile-time tests and creates `build/Standalone/d3d12.dll` and `build/me3/XeMenu.dll`. The packager writes one archive, `dist/XeMenu-0.7-x64.zip`. It contains separate Standalone and me3 folders, a bilingual quick start, and a SHA-256 manifest of the included files. Publish the one ZIP and include the archive digest in the release notes. GitHub automatically offers source archives separately.
 
 For a local reproducibility check, run the builder again in a different empty output directory and compare the DLL hashes. Identical tools and inputs matter. The repository contains no locally compiled executable.
 

@@ -2,65 +2,82 @@
 
 **《艾尔登法环 黑夜君临》Intel Iris Xe 离线兼容插件**　·　Windows x64　·　[English](README.en.md)
 
-XeMenu 处理启动白屏后闪退、角色和灯光周围出现大片红影这两个问题。一个 DLL 包含两项修复，无需回退驱动或另装 525。
+XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物体周围出现大片红影的问题。两项修复都包含在同一个 DLL 中，无需回退显卡驱动。
+
+## 下载
+
+**[下载 XeMenu 0.7 · Windows x64](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7/XeMenu-0.7-x64.zip)**　·　[发行说明与校验值](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7)
+
+解压后选择一种加载方式。两个文件夹提供相同的修复功能。
+
+| 文件夹 | 使用方式 |
+| --- | --- |
+| `Standalone` | 将 `d3d12.dll` 放在游戏程序旁 |
+| `me3` | 用 me3 加载随包的 `XeMenu.me3`，由配置载入 `XeMenu.dll` |
 
 > [!IMPORTANT]
-> 仅用于已有的离线模组环境。插件不会将正常启动切换到离线模式。不要在线使用，不要修改启动器或 Windows 系统文件。首次测试前请备份存档和现有模组。
+> 仅限离线游玩。安装前退出游戏并备份存档。使用模组联机可能有账号风险。如果出现 Easy Anti-Cheat 或 “Untrusted system file” 提示，请退出并核对安装方式。
 
-## 下载 0.7.0-rc.1
+## 安装
 
-[预发布说明](https://github.com/cygo-cpu/XeMenu/releases/tag/v0.7.0-rc.1)　·　[SHA-256](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7.0-rc.1/SHA256SUMS.txt)
+### 方式一　Standalone
 
-**只选一个压缩包。** 以下两种安装方式包含相同的修复。GitHub 自动生成的 Source code 仅供开发使用。
+在 Steam 中浏览游戏的本地文件，打开含有 `nightreign.exe` 的 `Game` 目录。若已有同名 DLL，先将它备份到游戏目录以外。把 `Standalone/d3d12.dll` 复制到 `nightreign.exe` 旁。不要放到 Windows 系统目录。
 
-| 下载 | 适合谁 | 本版验证情况 |
-| --- | --- | --- |
-| [游戏目录版 · 推荐](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7.0-rc.1/XeMenu-0.7.0-rc.1-Standalone-x64.zip) | 直接使用 `d3d12.dll` | 已在游戏内验证 |
-| [me3 版 · 测试中](https://github.com/cygo-cpu/XeMenu/releases/download/v0.7.0-rc.1/XeMenu-0.7.0-rc.1-me3-x64.zip) | 使用 me3 管理 `XeMenu.dll` | 独立测试通过。游戏内验证了与直放版共存时的防重复机制，单独运行仍待确认 |
+**离线启动**　DLL 本身不会切换游戏的联网状态。已有离线配置时可以直接沿用。需要手动配置时，按下面的顺序操作。
 
-已测试环境为 Windows 11、Intel Iris Xe `8086:46A6`、驱动 `32.0.101.7092`、《黑夜君临》`1.3.3.0`。其他硬件、驱动和版本尚未验证。光照修复只在已核对的游戏程序和解压库上启用。
+1. 确认 `start_protected_game.exe` 是原版启动器，将它改名为 `start_protected_game_original.exe` 并保留。如果以前已做过备份，请先核对文件，不要覆盖原备份。
+2. 复制一份 `nightreign.exe`，仅将**副本**改名为 `start_protected_game.exe`。原来的 `nightreign.exe` 留在原处。
+3. 从 Steam 启动游戏，仅在离线模式游玩。该方式不会通过原版 Easy Anti-Cheat 启动器启动游戏。
 
-## 安装和卸载
+**卸载和还原**　退出游戏，移出 XeMenu 的 `d3d12.dll`。若采用了手动离线方式，移出刚才改名的游戏副本，将备份的原启动器还原为 `start_protected_game.exe`。恢复官方联机前请确认已还原原版文件，并在 Steam 中验证完整性。
 
-退出游戏。停用旧版 XeMenu、XeLight、XeLocalLight、525 和其他修改同一光照表的模组。已有同名 DLL 时，先备份到游戏目录以外。
+### 方式二　me3
 
-### 游戏目录版
+me3 自带离线启动选项，使用此方式无需手动改名游戏文件。[随包配置](profiles/XeMenu.me3)已设置 `start_online = false`，阻止连接官方多人匹配服务器。[me3 配置参考](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md)
 
-1. 在 Steam 中浏览本地文件，打开 `Game` 文件夹。
-2. 只复制压缩包中的 `d3d12.dll`，与 `nightreign.exe` 放在同一目录。切勿复制到 Windows 系统目录。
-3. 使用已有的离线方式启动。卸载时退出游戏，移出本包的 DLL，按需恢复备份。
+1. 如果之前使用过直放版，先退出游戏，移出 `Game` 中的 XeMenu `d3d12.dll`，并还原手动改名的启动器。
+2. 将 `me3` 文件夹解压到独立目录，保持 `XeMenu.dll` 和两个配置文件在一起。
+3. 通过 me3 加载 `XeMenu.me3` 使用默认存档，或选择 `XeMenu-Test.me3` 使用独立存档 `Xe05Test.sl2`。两份配置任选一份。
 
-### me3 版
+已有自建配置时，可参照[示例](profiles/XeMenu.me3)将 `XeMenu.dll` 添加为提前加载的原生模块。卸载时退出游戏，停用对应配置或移除该模块。
 
-1. 确认 `Game` 中没有 XeMenu 的 `d3d12.dll`。解压到独立文件夹，保持 `XeMenu.dll` 和两个配置文件在一起。
-2. 通过 me3 加载 `XeMenu.me3` 使用默认存档，或选择 `XeMenu-Test.me3` 使用单独的 `Xe05Test.sl2`。只选一个配置。
-3. 使用自建 me3 配置时，将 `XeMenu.dll` 注册为原生模块，建议提前加载。可参考[示例配置](profiles/XeMenu.me3)。卸载时停用对应配置或移除原生模块。
+## 工作原理
 
-## 如何判断修复是否生效
+- **启动修复**　当设备报告不支持 Mesh Shader，游戏仍请求创建特定的 `DISPATCH_MESH` 间接命令签名时，XeMenu 创建带标记的占位对象，并在 `ExecuteIndirect` 提交时阻止它被误执行。保留原有 Feature Level。插件无法模拟 Mesh Shader，依赖真实网格调度的内容可能漏绘。
+- **红影修复**　在游戏解压资源后，调整内存中五个画质档位的局部光照参数。部分局部光源和阴影可能减少。磁盘上的游戏资源保持原样。
+- **性能优化**　缓存最多八个普通命令签名，在对象释放时撤销登记。命中时可省去一次私有标记查询，未命中仍走原检查。另减少了重复日志写入和非目标资源检查的开销。[CPU 测量结果](docs/PERFORMANCE.zh-CN.md)不代表游戏帧率增幅。
 
-打开 `%LOCALAPPDATA%\XeMenu\XeMenu.log`。先找最后一次 `XeMenu v0.7.0-rc.1` 的进程号，再查看同一次启动的记录。
+## 日志与反馈
+
+打开 `%LOCALAPPDATA%\XeMenu\XeMenu.log`，从最近一次 `XeMenu v0.7` 启动记录开始查看。
 
 | 日志片段 | 含义 |
 | --- | --- |
-| `MESH_GUARDED` 且 `hr=00000000` | 创建了带标记的占位签名，已避开已知的崩溃请求 |
-| `LIGHT APPLIED` 和 `LIGHT READBACK mode=2 matched=5/5` | 光照表已写入，五个档位均回读一致。仅出现 `LIGHT READY` 时还无法确认 |
-| `ordinary_signature ... fast=1` | 普通签名已登记到快速缓存。未命中时仍检查原标记 |
-| `STANDALONE_PRESENT` | me3 已让游戏目录版接管。想单独测试 me3，请先退出游戏并移出直放版 |
-| `LIGHT REFUSED`、`LIGHTING_UNAVAILABLE` 或 `LIGHT PREMODIFIED` | 检查游戏版本、解压库与其他光照模组。启动保护可能仍然有效 |
-| `MESH_EXECUTION_SKIPPED` | 游戏尝试使用占位对象，插件已阻止提交。请记录发生场景并检查有无缺失的绘制 |
+| `MESH_GUARDED` 且 `hr=00000000` | 已为目标请求创建占位签名 |
+| `LIGHT APPLIED` 和 `LIGHT READBACK mode=2 matched=5/5` | 已修改光照表并核对全部五行。单独出现 `LIGHT READY` 只表示初始化完成 |
+| `ordinary_signature ... fast=1` | 普通签名已登记到快速缓存 |
+| `STANDALONE_PRESENT` | 两个入口同时存在，直放版接管了修复 |
+| `LIGHT REFUSED`、`LIGHTING_UNAVAILABLE` 或 `LIGHT PREMODIFIED` | 请核对游戏版本、解压库和光照表。启动修复仍可能生效 |
+| `MESH_EXECUTION_SKIPPED` | 游戏尝试使用占位签名，插件已阻止该次提交。请检查场景中是否有缺失效果 |
 
-## 取舍与反馈
+DLL 未签名。遇到安全软件告警请暂停使用，保留防护并核对来源和校验值。[提交问题](https://github.com/cygo-cpu/XeMenu/issues/new)时请提供显卡、驱动、游戏版本、加载方式、复现步骤和相关日志片段。请先删去账号、用户名、私人路径和存档信息。
 
-- 仅处理已识别的单参数 `DISPATCH_MESH` 请求。保留原功能级别，不提供 Mesh Shader 模拟。若游戏依赖真正的网格调度，可能出现漏绘。
-- 光照修复调整解压后的 PC 光照表，可能减少局部光源和阴影效果。不会改写磁盘上的游戏资源。
-- 0.7 降低了常见间接调用和资源检查的 CPU 耗时。游戏帧率和帧时间提升尚未测量。
-- DLL 无数字签名。遇到安全告警请暂停使用，核对文件来源和校验值，保留安全防护。
-- [反馈问题](https://github.com/cygo-cpu/XeMenu/issues/new)时，请附游戏版本、显卡 ID、驱动版本、加载方式、复现步骤和相关日志片段。请先删除用户名、账号、完整路径和存档信息。
+## 测试环境与后续研究
 
-[测试记录与已知限制](docs/TESTING.md) · [性能对照](docs/PERFORMANCE.zh-CN.md) · [源码构建](BUILD.md) · [变更记录](CHANGELOG.md)
+Windows 11 · Intel Iris Xe `8086:46A6` · 驱动 `32.0.101.7092` · 游戏 `1.3.3.0`。光照修复会核对游戏程序和解压库的版本指纹。游戏更新后，光照修复可能停止启用。
 
-## 后续研究
+一种保留更多原始光影的研究方向是，仅将相关管线的 `R11G11B10_FLOAT` 渲染目标替换为 `R16G16B16A16_FLOAT`。这可能增加显存和带宽压力。红影是否源于该格式仍需验证，0.7 保留原始格式。
 
-一种待验证的思路是仅把异常光照管线涉及的 `R11G11B10_FLOAT` 目标换成 `R16G16B16A16_FLOAT`，尝试保留更多原有局部光影。这样可能增加显存和带宽压力。现有证据不能证明输出格式是红影根因，本版没有启用格式替换。
+[测试记录](docs/TESTING.md) · [构建方法](BUILD.md) · [变更记录](CHANGELOG.md)
 
-感谢 [No Red artifacts](https://www.nexusmods.com/eldenringnightreign/mods/525) 提供的光照问题排查线索。XeMenu 包中不含该模组、游戏资源或第三方启动器。
+## 贡献与参考
+
+XeMenu 项目始于 **2026 年 12 月 24 日**。当日完成本机崩溃排查和第一版启动修复，打包了 XeMenu 0.1。以下资料帮助定位问题、选择实现方式或对照其他方案。
+
+- **Bonavie20 · [Nightreign No Red artifacts，Nexus #525](https://www.nexusmods.com/eldenringnightreign/mods/525)**　提供了关键的局部光照处理思路。对照时，调整这部分光照可以让红影消退，同时保留室外日光。XeMenu 自行在解压后的内存中调整参数，不包含该模组的文件。
+- **wgpu · [Issue #8296](https://github.com/gfx-rs/wgpu/issues/8296) 与 [修复 #8297](https://github.com/gfx-rs/wgpu/pull/8297)**　记录了 Iris Xe 创建设备时的访问冲突。修复在创建网格命令签名前检查设备能力，已列入 [wgpu-hal 27.0.2 发行说明](https://github.com/gfx-rs/wgpu/releases/tag/v27.0.2)。
+- **NVIDIA NVRHI · [Issue #137](https://github.com/NVIDIA-RTX/NVRHI/issues/137)**　报告将 Intel 驱动崩溃定位到无条件创建 `DISPATCH_MESH` 签名。讨论中的 Alder Lake Iris Xe 用户反馈，加入能力判断后设备初始化恢复正常。
+- **[kartiiyy](https://www.youtube.com/@kartiiyy)**　其 Iris Xe 游戏修复和测试为资源格式替换、着色器排查及保留原始光照的研究提供了参考。
+- **tuffee88 · [d3d12ProxyEdrDx11_0](https://github.com/tuffee88/d3d12ProxyEdrDx11_0)**　展示了通过本地 `d3d12.dll` 转发系统调用并介入设备创建的方法。该项目主要调整请求的 Feature Level，XeMenu 则处理命令签名。
+- **thahright · [Intel Iris Xe White Screen Crash Fix，Nexus #1082](https://www.nexusmods.com/eldenringnightreign/mods/1082)**　2026 年 12 月 28 日发布的 v1 为同一启动故障提供了对照。其修复仅对 `8086:9A49`、驱动 `32.0.101.6632` 且 Mesh Shader Tier 0 的设备启用，因此会跳过本项目的测试机。静态分析显示该版使用普通 `DISPATCH` 占位签名，未发现针对占位对象的后续 `ExecuteIndirect` 保护。若游戏以后提交该对象，可能按计算调度解释参数。该风险未在游戏中复现。
