@@ -13,7 +13,7 @@ Extract the archive and choose one loader. Both folders contain the same fixes.
 | Folder | How to load |
 | --- | --- |
 | `Standalone` | Place `d3d12.dll` beside the game executable |
-| `me3` | Open `XeMenu.me3` with me3 to load `XeMenu.dll` |
+| `me3` | Import `XeMenu.dll` directly or open the bundled `XeMenu.me3` profile |
 
 > [!IMPORTANT]
 > For offline play only. Close the game and back up your saves before installing. Online play with mods can put your account at risk. If Easy Anti-Cheat reports an error or an “Untrusted system file” warning, exit and check your setup.
@@ -34,19 +34,18 @@ Browse the local game files in Steam and open the `Game` folder containing `nigh
 
 ### Option 2 · me3
 
-me3 includes an offline launch option. Both [bundled profiles](profiles/XeMenu.me3) set `start_online = false` to prevent connections to official multiplayer matchmaking servers. No manual executable renaming is needed. See the [me3 configuration reference](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md).
+me3 supports offline play without renaming game files. Choose either method.
 
-1. If switching from standalone, close the game, move XeMenu's `d3d12.dll` out of `Game` and restore the original launcher if you renamed it.
-2. Extract the `me3` folder separately. Keep `XeMenu.dll` beside the two profiles.
-3. Open `XeMenu.me3` with me3 for the default save, or `XeMenu-Test.me3` for the separate `Xe05Test.sl2` save. Choose one profile.
+- **Import the DLL directly.** Add `me3/XeMenu.dll` as a native module in your existing me3 profile. The bundled `.me3` files are optional.
+- **Use a bundled profile.** Open [`XeMenu.me3`](profiles/XeMenu.me3) for the default save or [`XeMenu-Test.me3`](profiles/XeMenu-Test.me3) for the separate `Xe05Test.sl2` save. Both profiles set `start_online = false`. See the [me3 configuration reference](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md).
 
-For a custom profile, follow the [example](profiles/XeMenu.me3) to register `XeMenu.dll` as an early native module. To uninstall, exit the game and disable the profile or remove its native module.
+To uninstall, close the game and remove the imported module or disable the profile.
 
 ## How it works
 
-- **Startup** — When a device reports no mesh shader support and the game requests a particular `DISPATCH_MESH` indirect command signature, XeMenu creates a marked placeholder. The `ExecuteIndirect` guard blocks accidental submission of that object. The original feature level is preserved. XeMenu cannot emulate mesh shaders, so content requiring a real mesh dispatch may be missing.
-- **Red lighting** — After the game decompresses its resources, XeMenu adjusts local lighting settings in memory for all five quality presets. Some local lights and shadows may be reduced. Game archives on disk stay unchanged.
-- **CPU overhead** — XeMenu tracks up to eight ordinary signatures and retires entries when their owners release them. A cache hit avoids a private data query. Misses still go through the marker check. The plugin also reduces repeated log writes and bookkeeping for unrelated data. [CPU measurements](docs/PERFORMANCE.zh-CN.md) cover individual callbacks, with no in-game FPS claim.
+- **Startup** — When a device reports no mesh shader support and the game requests a particular `DISPATCH_MESH` indirect command signature, XeMenu creates a marked placeholder. The `ExecuteIndirect` guard blocks accidental submission of that object. The original feature level is preserved.
+- **Red lighting** — After the game decompresses its resources, XeMenu adjusts lighting settings in memory. Some local lights and shadows may be reduced. Game archives on disk stay unchanged.
+- **CPU overhead** — XeMenu tracks up to eight ordinary signatures and retires entries when their owners release them. A cache hit avoids a private data query. Misses still go through the marker check. The plugin also reduces repeated log writes and bookkeeping for unrelated data.
 
 ## Logs and feedback
 
@@ -69,6 +68,8 @@ Windows 11 · Intel Iris Xe `8086:46A6` · Driver `32.0.101.7092` · Game `1.3.3
 
 Targeted replacement of `R11G11B10_FLOAT` lighting targets with `R16G16B16A16_FLOAT` might preserve more local lighting and shadows at a higher memory and bandwidth cost. Whether the format causes the red artifacts remains unconfirmed. XeMenu 0.7 keeps the original formats.
 
+Future ports to other games would need to check for actual mesh shader draws. A placeholder signature cannot perform those draws, so objects that depend on them could be missing in those games.
+
 [Testing](docs/TESTING.md) · [Build instructions](BUILD.md) · [Changelog](CHANGELOG.md)
 
 ## Credits and references
@@ -80,4 +81,4 @@ XeMenu began on **December 24, 2026**. The first local crash investigation and t
 - **NVIDIA NVRHI · [Issue #137](https://github.com/NVIDIA-RTX/NVRHI/issues/137)** traced an Intel driver crash to unconditional creation of a `DISPATCH_MESH` signature. An Alder Lake Iris Xe user reported that gating creation on hardware support restored initialization.
 - **[kartiiyy](https://www.youtube.com/@kartiiyy)** shared Iris Xe game fixes and tests that informed the investigation of resource formats, shaders and ways to preserve the original lighting.
 - **tuffee88 · [d3d12ProxyEdrDx11_0](https://github.com/tuffee88/d3d12ProxyEdrDx11_0)** demonstrated local `d3d12.dll` forwarding and device creation interception. That project adjusts the requested feature level. XeMenu handles command signatures.
-- **thahright · [Intel Iris Xe White Screen Crash Fix, Nexus #1082](https://www.nexusmods.com/eldenringnightreign/mods/1082)** provided a comparison for the same startup crash. Version 1, published December 28, 2026, targets `8086:9A49` with driver `32.0.101.6632` and Mesh Shader Tier 0. Those checks exclude the XeMenu test machine. Static inspection found a regular `DISPATCH` placeholder and no apparent downstream `ExecuteIndirect` guard for it. If later submitted, the placeholder could be interpreted as a compute dispatch. This risk was not reproduced in game.
+- **thahright · [Intel Iris Xe White Screen Crash Fix, Nexus #1082](https://www.nexusmods.com/eldenringnightreign/mods/1082)** provided a comparison for the same startup crash. Version 1, published December 28, 2026, targets `8086:9A49` with driver `32.0.101.6632` and Mesh Shader Tier 0. Those checks exclude the XeMenu test machine.

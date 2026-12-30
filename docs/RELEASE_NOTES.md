@@ -6,8 +6,8 @@
 
 一个压缩包包含两种加载方式，解压后任选一种。
 
-- **Standalone**　把 `Standalone/d3d12.dll` 复制到 `nightreign.exe` 旁，按[离线启动步骤](https://github.com/cygo-cpu/XeMenu/blob/v0.7/README.md)运行。
-- **me3**　保留 `me3` 文件夹中的文件，用 me3 打开 `XeMenu.me3`。随包配置已设置离线模式，无需改名游戏文件。
+- **Standalone**　把 `Standalone/d3d12.dll` 复制到 `nightreign.exe` 旁，按[离线启动步骤](https://github.com/cygo-cpu/XeMenu/blob/main/README.md)运行。
+- **me3**　直接将 `me3/XeMenu.dll` 导入现有配置，或用 me3 打开随包的 `XeMenu.me3`。无需改名游戏文件。
 
 仅限离线游玩。局部光源和阴影效果可能减少。
 
@@ -17,13 +17,13 @@ XeMenu addresses the white-screen startup crash and red halos in ELDEN RING NIGH
 
 Download **XeMenu-0.7-x64.zip** and choose one loader.
 
-- **Standalone** — Copy `Standalone/d3d12.dll` next to `nightreign.exe` and follow the [offline setup guide](https://github.com/cygo-cpu/XeMenu/blob/v0.7/README.en.md).
-- **me3** — Keep the `me3` folder intact and open `XeMenu.me3` with me3. The included profile selects offline play without renaming game files.
+- **Standalone** — Copy `Standalone/d3d12.dll` next to `nightreign.exe` and follow the [offline setup guide](https://github.com/cygo-cpu/XeMenu/blob/main/README.en.md).
+- **me3** — Import `me3/XeMenu.dll` directly into your existing profile or open the bundled `XeMenu.me3` profile. No file renaming is needed.
 
 Offline play only. Some local lighting and shadows may be reduced.
 
 **SHA-256 · XeMenu-0.7-x64.zip**
 
 ```text
-035f4b777fd9dfa09375b07bbe312b0b843e78b184d4e77829b53d501ff122ed
+ee7dd0bbec04152af2d0048f7bef501f5a8f62e372724a980e1004cfd7a3817d
 ```

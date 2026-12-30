@@ -13,7 +13,7 @@ XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物�
 | 文件夹 | 使用方式 |
 | --- | --- |
 | `Standalone` | 将 `d3d12.dll` 放在游戏程序旁 |
-| `me3` | 用 me3 加载随包的 `XeMenu.me3`，由配置载入 `XeMenu.dll` |
+| `me3` | 直接导入 `XeMenu.dll`，或用 me3 打开随包的 `XeMenu.me3` |
 
 > [!IMPORTANT]
 > 仅限离线游玩。安装前退出游戏并备份存档。使用模组联机可能有账号风险。如果出现 Easy Anti-Cheat 或 “Untrusted system file” 提示，请退出并核对安装方式。
@@ -34,19 +34,18 @@ XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物�
 
 ### 方式二　me3
 
-me3 自带离线启动选项，使用此方式无需手动改名游戏文件。[随包配置](profiles/XeMenu.me3)已设置 `start_online = false`，阻止连接官方多人匹配服务器。[me3 配置参考](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md)
+me3 自带离线启动选项，无需手动改名游戏文件。任选一种方式加载插件。
 
-1. 如果之前使用过直放版，先退出游戏，移出 `Game` 中的 XeMenu `d3d12.dll`，并还原手动改名的启动器。
-2. 将 `me3` 文件夹解压到独立目录，保持 `XeMenu.dll` 和两个配置文件在一起。
-3. 通过 me3 加载 `XeMenu.me3` 使用默认存档，或选择 `XeMenu-Test.me3` 使用独立存档 `Xe05Test.sl2`。两份配置任选一份。
+- **直接导入 DLL**　将 `me3/XeMenu.dll` 作为原生模块导入现有的 me3 配置即可，无需随包的 `.me3` 文件。
+- **使用随包配置**　打开 [`XeMenu.me3`](profiles/XeMenu.me3) 使用默认存档，或打开 [`XeMenu-Test.me3`](profiles/XeMenu-Test.me3) 使用独立存档 `Xe05Test.sl2`。两份配置都已设置 `start_online = false`。[me3 配置参考](https://github.com/garyttierney/me3/blob/main/docs/configuration-reference.md)
 
-已有自建配置时，可参照[示例](profiles/XeMenu.me3)将 `XeMenu.dll` 添加为提前加载的原生模块。卸载时退出游戏，停用对应配置或移除该模块。
+卸载时退出游戏，移除导入的模块或停用对应配置。
 
 ## 工作原理
 
-- **启动修复**　当设备报告不支持 Mesh Shader，游戏仍请求创建特定的 `DISPATCH_MESH` 间接命令签名时，XeMenu 创建带标记的占位对象，并在 `ExecuteIndirect` 提交时阻止它被误执行。保留原有 Feature Level。插件无法模拟 Mesh Shader，依赖真实网格调度的内容可能漏绘。
-- **红影修复**　在游戏解压资源后，调整内存中五个画质档位的局部光照参数。部分局部光源和阴影可能减少。磁盘上的游戏资源保持原样。
-- **性能优化**　缓存最多八个普通命令签名，在对象释放时撤销登记。命中时可省去一次私有标记查询，未命中仍走原检查。另减少了重复日志写入和非目标资源检查的开销。[CPU 测量结果](docs/PERFORMANCE.zh-CN.md)不代表游戏帧率增幅。
+- **启动修复**　当设备报告不支持 Mesh Shader，游戏仍请求创建特定的 `DISPATCH_MESH` 间接命令签名时，XeMenu 创建带标记的占位对象，并在 `ExecuteIndirect` 提交时阻止它被误执行。保留原有 Feature Level。
+- **红影修复**　在游戏解压资源后，调整内存中的光照参数。部分局部光源和阴影可能减少。磁盘上的游戏资源保持原样。
+- **性能优化**　缓存最多八个普通命令签名，在对象释放时撤销登记。命中时可省去一次私有标记查询，未命中仍走原检查。另减少了重复日志写入和非目标资源检查的开销。
 
 ## 日志与反馈
 
@@ -69,6 +68,8 @@ Windows 11 · Intel Iris Xe `8086:46A6` · 驱动 `32.0.101.7092` · 游戏 `1.3
 
 一种保留更多原始光影的研究方向是，仅将相关管线的 `R11G11B10_FLOAT` 渲染目标替换为 `R16G16B16A16_FLOAT`。这可能增加显存和带宽压力。红影是否源于该格式仍需验证，0.7 保留原始格式。
 
+如果将来把启动修复用于其他游戏，需要检查这些游戏是否依赖实际的 Mesh Shader 绘制。占位签名无法执行这类绘制，届时可能出现漏绘。
+
 [测试记录](docs/TESTING.md) · [构建方法](BUILD.md) · [变更记录](CHANGELOG.md)
 
 ## 贡献与参考
@@ -80,4 +81,4 @@ XeMenu 项目始于 **2026 年 12 月 24 日**。当日完成本机崩溃排查�
 - **NVIDIA NVRHI · [Issue #137](https://github.com/NVIDIA-RTX/NVRHI/issues/137)**　报告将 Intel 驱动崩溃定位到无条件创建 `DISPATCH_MESH` 签名。讨论中的 Alder Lake Iris Xe 用户反馈，加入能力判断后设备初始化恢复正常。
 - **[kartiiyy](https://www.youtube.com/@kartiiyy)**　其 Iris Xe 游戏修复和测试为资源格式替换、着色器排查及保留原始光照的研究提供了参考。
 - **tuffee88 · [d3d12ProxyEdrDx11_0](https://github.com/tuffee88/d3d12ProxyEdrDx11_0)**　展示了通过本地 `d3d12.dll` 转发系统调用并介入设备创建的方法。该项目主要调整请求的 Feature Level，XeMenu 则处理命令签名。
-- **thahright · [Intel Iris Xe White Screen Crash Fix，Nexus #1082](https://www.nexusmods.com/eldenringnightreign/mods/1082)**　2026 年 12 月 28 日发布的 v1 为同一启动故障提供了对照。其修复仅对 `8086:9A49`、驱动 `32.0.101.6632` 且 Mesh Shader Tier 0 的设备启用，因此会跳过本项目的测试机。静态分析显示该版使用普通 `DISPATCH` 占位签名，未发现针对占位对象的后续 `ExecuteIndirect` 保护。若游戏以后提交该对象，可能按计算调度解释参数。该风险未在游戏中复现。
+- **thahright · [Intel Iris Xe White Screen Crash Fix，Nexus #1082](https://www.nexusmods.com/eldenringnightreign/mods/1082)**　2026 年 12 月 28 日发布的 v1 为同一启动故障提供了对照。其修复仅对 `8086:9A49`、驱动 `32.0.101.6632` 且 Mesh Shader Tier 0 的设备启用，因此会跳过本项目的测试机。
