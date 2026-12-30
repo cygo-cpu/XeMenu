@@ -2,7 +2,7 @@
 
 **Intel Iris Xe compatibility fixes for ELDEN RING NIGHTREIGN** · Windows x64 · [简体中文](README.md)
 
-XeMenu addresses a white-screen crash at startup and intense red halos around characters, lights and objects. A single DLL provides both fixes without a driver downgrade.
+XeMenu addresses a white-screen crash at startup and intense red halos around characters, lights and objects.
 
 ## Download
 
@@ -16,7 +16,7 @@ Extract the archive and choose one loader. Both folders contain the same fixes.
 | `me3` | Import `XeMenu.dll` directly or open the bundled `XeMenu.me3` profile |
 
 > [!IMPORTANT]
-> For offline play only. Close the game and back up your saves before installing. Online play with mods can put your account at risk. If Easy Anti-Cheat reports an error or an “Untrusted system file” warning, exit and check your setup.
+> For offline play only. Close the game and back up your saves before installing. If Easy Anti-Cheat reports an error or an “Untrusted system file” warning, exit and check your setup.
 
 ## Installation
 

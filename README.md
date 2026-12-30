@@ -2,7 +2,7 @@
 
 **《艾尔登法环 黑夜君临》Intel Iris Xe 离线兼容插件**　·　Windows x64　·　[English](README.en.md)
 
-XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物体周围出现大片红影的问题。两项修复都包含在同一个 DLL 中，无需回退显卡驱动。
+XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物体周围出现大片红影的问题。
 
 ## 下载
 
@@ -16,7 +16,7 @@ XeMenu 用于解决启动时白屏后闪退，以及人物、火光和场景物�
 | `me3` | 直接导入 `XeMenu.dll`，或用 me3 打开随包的 `XeMenu.me3` |
 
 > [!IMPORTANT]
-> 仅限离线游玩。安装前退出游戏并备份存档。使用模组联机可能有账号风险。如果出现 Easy Anti-Cheat 或 “Untrusted system file” 提示，请退出并核对安装方式。
+> 仅限离线游玩。安装前退出游戏并备份存档。如果出现 Easy Anti-Cheat 或 “Untrusted system file” 提示，请退出并核对安装方式。
 
 ## 安装
 
